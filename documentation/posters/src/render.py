@@ -12,7 +12,7 @@ from pathlib import Path
 from playwright.sync_api import sync_playwright
 
 ROOT = Path(__file__).resolve().parent.parent
-SIZES = {"hero": (3600, 2300), "exploded": (2600, 2900), "clamp": (4200, 3600)}     # assets/renders/board.png comes from kicad-cli
+SIZES = {"clamp": (4200, 3600)}     # product and board renders come from parts/revised/render/render.py
 
 
 class Quiet(http.server.SimpleHTTPRequestHandler):

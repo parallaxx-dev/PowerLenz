@@ -6,7 +6,6 @@ Then export with   ~/.local/share/poster-venv/bin/python export.py
 Facts come from documentation/ and SOURCES.md. Signals and the app screen are illustrations.
 """
 import base64
-import json
 import re
 from pathlib import Path
 
@@ -17,10 +16,16 @@ ROOT = Path(__file__).resolve().parent.parent
 ASSETS = ROOT / "assets"
 WM = 'Power<i>Lenz</i>'
 PL = f'<b class="pl">{WM}</b>'
-# Fill these in, then rebuild. Empty values print as blank lines to write on.
-TEAM = {"number": "", "mentor": "", "course": "Design and Fabrication Project",
-        "members": [("", ""), ("", ""), ("", ""), ("", ""), ("", ""), ("", "")]}      # six (name, roll number)
-SHEET = {"n": 0, "k": 0}
+# Shown in the team block on every sheet. Empty values print as blank lines to write on.
+TEAM = {"number": "51", "mentor": "Dr. Himansu Sekhar Nanda", "course": "DS3001",
+        "members": [("Rahul Nagar", "24BSM048"), ("Aaditya Pyarla", "24BCS003"), ("Abhinay Singh", "24BCS008"),
+                    ("Raja Kumar", "24BSM050"), ("Sravan Kumar", "24BEC122"), ("Pradeep Kumar", "24BME046")]}
+SHEET = {"n": 0}
+# Sections are numbered straight across the three sheets, each read left to right, top to bottom.
+ORDER = ("grow", "aware", "fb", "obj", "gap", "users", "lit", "study",            # sheet 1
+         "arch", "prin", "dsp", "parts", "ml", "where", "packet", "test",         # sheet 2
+         "exp", "blue", "board", "bom", "new", "safe", "phone", "plan")           # sheet 3
+NUM = {area: i for i, area in enumerate(ORDER, 1)}
 
 
 def image(rel, cls="", alt=""):
@@ -28,17 +33,23 @@ def image(rel, cls="", alt=""):
     return f'<img class="{cls}" alt="{alt}" src="data:image/png;base64,{base64.b64encode(data).decode()}">'
 
 
+def logo(variant):
+    """The Sixteen Amps symbol with the PowerLenz name (navy symbol on light grounds, white on dark ones)."""
+    data = (ROOT.parent / f"brand/kit/01-logo/svg/sixteen-amps-symbol-{"white" if variant == "on-navy" else "navy"}.svg").read_bytes()
+    return f'<img class="sa" alt="" src="data:image/svg+xml;base64,{base64.b64encode(data).decode()}"><span>{WM}</span>'
+
+
 def blank(label, value, cls=""):
-    return value if value else f'<span class="blank {cls}" aria-label="{label}"></span>'
+    return f'<span class="{cls}">{value}</span>' if value else f'<span class="blank {cls}" aria-label="{label}"></span>'
 
 
-def kicker(text):
-    SHEET["k"] += 1
-    return f'<p class="kicker"><b>{SHEET["n"]}.{SHEET["k"]}</b>{text}</p>'
+def kicker(text, area):
+    number = f"<b>{NUM[area]}</b>" if area in NUM else ""
+    return f'<p class="kicker">{number}{text}</p>'
 
 
 def tile(area, title, body, kick="", cls=""):
-    k = kicker(kick) if kick else ""
+    k = kicker(kick, area) if kick else ""
     h = f"<h2>{title}</h2>" if title else ""
     return f'<section class="tile t-{area} {cls}" style="grid-area:{area}">{k}{h}{body}</section>'
 
@@ -46,32 +57,32 @@ def tile(area, title, body, kick="", cls=""):
 def team(label):
     people = "".join(f'<li><b>{i}</b>{blank("name", n, "nm")}{blank("roll number", r, "rl")}</li>' for i, (n, r) in enumerate(TEAM["members"], 1))
     return f"""<section class="tile team" style="grid-area:team">
-<div class="tb-head"><span>DFP team</span>{f'<strong>{TEAM["number"]}</strong>' if TEAM["number"] else '<span class="blank box" aria-label="team number"></span>'}</div>
+<div class="tb-head"><span>DFP group</span>{f'<strong>{TEAM["number"]}</strong>' if TEAM["number"] else '<span class="blank box" aria-label="team number"></span>'}</div>
 <ol>{people}</ol>
 <div class="tb-row"><span>Mentor</span>{blank("mentor", TEAM["mentor"])}</div>
 <div class="tb-foot"><span>{TEAM["course"]}</span><span>Sheet <b>{SHEET["n"]}</b>/3</span></div></section>"""
 
 
 def strip(question, answer, label):
-    return f"""<header class="mast strip"><div class="mast-top"><span class="wm wm-strip">{WM}</span><p class="chapter"><b>{SHEET["n"]}</b>/3 · {label}</p></div>
+    return f"""<header class="mast strip"><div class="mast-top"><span class="wm wm-strip">{logo("on-navy")}</span><p class="chapter"><b>{SHEET["n"]}</b>/3 · {label}</p></div>
 <h1>{question}</h1><p class="answer">{answer}</p></header>"""
 
 
 # ============================================================ poster 1
 def poster_idea():
-    SHEET.update(n=1, k=0)
+    SHEET.update(n=1)
     head = f"""<header class="mast hero-mast">
- <div class="mast-top"><span class="wm wm-hero">{WM}</span><p class="chapter"><b>1</b>/3 · The idea</p></div>
+ <div class="mast-top"><span class="wm wm-hero">{logo("on-navy")}</span><p class="chapter"><b>1</b>/3 · The idea</p></div>
  <div class="mast-copy">
   <h1>One clamp on one wire.<br><em>Every appliance, in view.</em></h1>
   <div class="lead"><p>{PL} reads a building’s whole electricity supply at one point, notices the moment something switches, and aims to tell you <b>what it was</b>.</p>
-  <p>Electricity now runs how we cook, cool, work and travel. Better energy decisions need clear data, for households first, then utilities, institutions and policymakers.</p>
+  <p>Electricity now runs how we cook, cool, work and travel. Better energy decisions need clear data, for homes, businesses, utilities and policymakers.</p>
   <p class="storyline">From every socket to every decision.</p></div>
  </div>
 </header>"""
-    clamp = tile("clamp", "", f'<figure class="clampfig">{image("assets/renders/clamp.png", alt="Split-core current clamp around a live wire")}</figure><div class="clampcap">{kicker("The sensor")}<h3>A clip-on current clamp</h3><p>Closes around the live wire. No cutting, no contact.</p></div><p class="small rendernote">3D render · SCT-013-000</p>', cls="stage")
+    clamp = tile("clamp", "", f'<figure class="clampfig">{image("assets/renders/clamp.png", alt="Split-core current clamp around a live wire")}</figure><div class="clampcap">{kicker("The sensor", "clamp")}<h3>A clip-on current clamp</h3><p>Closes around the live wire. No cutting, no contact.</p></div>', cls="stage")
     sig = tile("sig", "", F.signal(212, 134), cls="sigtile")
-    steps = "".join(tile(f"s{i}", "", f'<div class="step">{F.icon(k, T["INK"])}<div><h3><span>{i}</span>{name}</h3><p>{text}</p></div></div>', cls="steptile")
+    steps = "".join(tile(f"s{i}", "", f'<div class="step">{F.icon(k, T["INK"])}<div><h3><span>{"ABCD"[i - 1]}</span>{name}</h3><p>{text}</p></div></div>', cls="steptile")
                     for i, (k, name, text) in enumerate((
                         ("sense", "Sense", "A clamp reads current; a small transformer reads voltage."),
                         ("sample", "Sample", "Both measured at the same instant, 8,000 times a second."),
@@ -80,7 +91,7 @@ def poster_idea():
     objectives = "".join(f'<li><span>{i:02d}</span><div><h3>{a}</h3><p>Proof: {b}</p></div></li>' for i, (a, b) in enumerate((
         ("Measure power faithfully", "agreement with a reference meter."),
         ("Catch every switching moment", "events found in logged data."),
-        ("Name the appliance", "accuracy on homes the model has never seen."),
+        ("Name the appliance", "accuracy at sites the model has never seen."),
         ("Keep raw signals local", "only events and summaries leave the box.")), 1))
     prior = "".join(f'<li><b>{y}</b><div><h3>{w}</h3><p>{g}</p></div></li>' for y, w, g in (
         ("1992", "Hart: load monitoring", "Appliances told apart from one measuring point."),
@@ -93,20 +104,22 @@ def poster_idea():
         ("", "Sense", "Two clamps in the panel", "Built for North American split-phase, 60 Hz."),
         ("ours", PL, "One clamp, one voltage tap", "Aim: names appliances on 230 V, 50 Hz, learning each building.")))
     aware = """<div class="hbars"><div><strong>65%</strong><i style="width:65%"></i><p>know about energy-saving appliances</p></div>
-<div><strong>2%</strong><i style="width:2%"></i><p>always weigh efficiency when buying</p></div></div><p class="small">Survey of 4,321 households in 20 states, 2024.</p>"""
+<div><strong>2%</strong><i style="width:2%"></i><p>always weigh efficiency when buying</p></div></div>"""
     return f"""<div class="sheet p1">{head}
 <main class="bento">
 {clamp}{sig}{steps}
-{tile("grow", "Indian homes now use <em>60%&nbsp;more</em> electricity than in 2016–17", F.growth(150, 44) + '<p class="small">Residential use, TWh a year. Homes now take about 1 in 4 units of India’s electricity.</p>', "Why it matters")}
+{tile("grow", "Indian homes now use <em>60%&nbsp;more</em> electricity than in 2016–17", F.growth(150, 44) + '', "Why it matters")}
 {tile("aware", "Most people know. Few act.", aware, "Behaviour")}
-{tile("fb", "", kicker("The bill") + '<strong class="big">5–15%</strong><p>less electricity used when people see their own use directly, across feedback studies. Results vary.</p><p class="punch">A bill gives one number. It can’t say <b>which appliance</b>.</p>', cls="feat")}
+{tile("fb", "", kicker("The bill", "fb") + '<strong class="big">5–15%</strong><p>less electricity used when people see their own use directly, across feedback studies. Results vary.</p><p class="punch">A bill gives one number. It can’t say <b>which appliance</b>.</p>', cls="feat")}
 {tile("obj", "What will we prove?", f'<ol class="obj">{objectives}</ol>', "Objectives and outcomes")}
 {tile("lit", "Hasn’t this been done?", f'<ol class="prior">{prior}</ol>', "Literature")}
 {tile("gap", "Where existing products stop", f'<table class="gap">{gap}</table>', "Market gap")}
 {tile("users", "Who needs this clarity?", '<ul class="users">' + "".join(f'<li><b>{a}</b><span>{b}</span></li>' for a, b in (
     ("Households", "What is driving my bill?"), ("Utilities", "How and when does demand build up?"),
-    ("Policymakers", "Where would efficiency matter most?"), ("Businesses", "Which loads are wasting energy?"))) + '</ul><p class="first">Households first, then partners.</p>', "Users")}
-{tile("study", "What do users say?", '<ul class="ask"><li>Do you know what drives your bill?</li><li>Which appliance do you suspect?</li><li>Would you act on an alert?</li></ul><p class="status">Responses being collected</p>', "User study", "tint")}
+    ("Policymakers", "Where would efficiency matter most?"), ("Businesses", "Which loads are wasting energy?"))) + '</ul><p class="first">One measurement, many users.</p>', "Users")}
+{tile("study", "What could you do?", '<ul class="uses">' + "".join(f"<li><b>{a}</b><span>{b}</span></li>" for a, b in (
+    ("Left on?", "Spot a geyser or pump still running."), ("Night load", "See what draws power after hours."),
+    ("Wear signs", "Notice a fridge cycling more than usual."), ("Worth it?", "Compare use before and after a new fan."))) + '</ul>', "Use cases", "tint")}
 {team("The idea")}
 </main></div>"""
 
@@ -124,7 +137,7 @@ def phone():
                    for k, n in (("home", "Home"), ("usage", "Usage"), ("devices", "Devices"), ("alerts", "Alerts")))
     return f"""<div class="phone"><div class="screen">
 <div class="sb"><b>7:02</b><span class="island"></span><span class="bat"><i></i></span></div>
-<div class="ah"><span class="wm">{WM}</span><span class="bell">{F.tab_icon("bell", dark)}<i></i></span></div>
+<div class="ah"><span class="wm">{logo("navy")}</span><span class="bell">{F.tab_icon("bell", dark)}<i></i></span></div>
 <div class="live"><div><p class="lbl"><i></i>Live now</p><strong>1,248<small> W</small></strong><p class="hint">Above your usual evening use</p></div>{F.gauge(0.62, 30, dark, acc)}</div>
 <div class="kpis"><div><small>Today</small><b>6.4<em> kWh</em></b></div><div><small>So far</small><b>₹48.60</b></div><div><small>Month, est.</small><b>₹1,420</b></div></div>
 <div class="card"><div class="ch"><b>Last 24 hours</b><span>kW</span></div>{F.day_curve(80, 18, dark, acc)}<div class="ticks"><span>12 am</span><span>6 am</span><span>12 pm</span><span>6 pm</span></div></div>
@@ -134,7 +147,7 @@ def phone():
 
 
 def poster_how():
-    SHEET.update(n=2, k=0)
+    SHEET.update(n=2)
     maths = "".join(f'<div><code>{a}</code><span>{b}</span></div>' for a, b in (
         ("P = mean(v · i)", "real power"), ("S = V<sub>rms</sub> · I<sub>rms</sub>", "apparent power"),
         ("Q, signed", "reactive power"), ("FFT", "harmonics")))
@@ -156,11 +169,11 @@ def poster_how():
     data = "".join(f'<li class="{c}"><span class="st">{s}</span><h4>{a}</h4><p>{b}</p></li>' for c, s, a, b in (
         ("have", "Available", "iAWE public set", "Delhi, 2013. One home, 73 days. The only public Indian data we found."),
         ("next", "Next", "Lab library", "Indian appliances recorded on our own bench."),
-        ("", "Later", "Pilot homes", "20–50 consenting homes, three months or more.")))
+        ("", "Later", "Pilot sites", "20–50 consenting sites, three months or more.")))
     return f"""<div class="sheet p2">
 {strip("How can one sensor know <em>so many</em> appliances?", "Every appliance disturbs the supply in its own way. " + PL + " is designed to read those disturbances.", "How it works")}
 <main class="bento">
-{tile("arch", "", f'<div class="archhead"><div>{kicker("Architecture")}<h2>From live wire to your phone</h2></div><div class="clockchain"><span class="lbl">How 8,000 samples a second arise</span><span>8.192 MHz clock</span><i>÷ 2</i><span>4.096 MHz modulator</span><i>÷ 512</i><span>8 kS/s per channel</span></div></div>' + F.chain(378, 138))}
+{tile("arch", "", f'<div class="archhead"><div>{kicker("Architecture", "arch")}<h2>From live wire to your phone</h2></div><div class="clockchain"><span class="lbl">How 8,000 samples a second arise</span><span>8.192 MHz clock</span><i>÷ 2</i><span>4.096 MHz modulator</span><i>÷ 512</i><span>8 kS/s per channel</span></div></div>' + F.chain(378, 138))}
 {tile("prin", "Each load leaves a fingerprint", F.signatures(114, 90), "The principle")}
 {tile("dsp", "50 readings a second", '<p>Every 20 ms cycle: voltage, current, power, power factor, frequency.</p>' + F.cycle(146, 30) + f'<div class="maths">{maths}</div>', "Signal processing")}
 {tile("parts", "Why these parts?", f'<table class="parts">{parts}</table>', "Design decisions")}
@@ -171,35 +184,34 @@ def poster_how():
     "Gain and phase against a reference meter",
     "Accuracy on heater, fan, fridge, induction",
     "Missed and false switching events",
-    "Model scored on unseen homes only")) + '</ul>', "Verification")}
-{tile("ml", "How will it learn appliances?", f'<div class="mlgrid"><div><ol class="learn">{learn}</ol><table class="opts"><tr><th></th><td class="hd">Examples</td><td class="hd">Trade-off</td></tr>{options}</table><div class="eval"><b>Judged by</b><span>Precision and recall per appliance</span><span>Energy attributed per appliance</span><span>Homes never seen in training</span></div><p class="decide"><b>Not chosen yet.</b> Bench tests on our own recordings will decide.</p></div><div class="data"><h3 class="sub">Training data</h3><ol>{data}</ol></div></div>', "Event detection and machine learning")}
+    "Model scored on unseen sites only")) + '</ul>', "Verification")}
+{tile("ml", "How will it learn appliances?", f'<div class="mlgrid"><div><ol class="learn">{learn}</ol><table class="opts"><tr><th></th><td class="hd">Examples</td><td class="hd">Trade-off</td></tr>{options}</table><div class="eval"><b>Judged by</b><span>Precision and recall per appliance</span><span>Energy attributed per appliance</span><span>Sites never seen in training</span></div><p class="decide"><b>Not chosen yet.</b> Bench tests on our own recordings will decide.</p></div><div class="data"><h3 class="sub">Training data</h3><ol>{data}</ol></div></div>', "Event detection and machine learning")}
 {team("How it works")}
 </main></div>"""
 
 
 # ============================================================ poster 3
 def poster_build():
-    SHEET.update(n=3, k=0)
-    drawing = F.drawing(json.loads((ROOT / "cad/views.json").read_text()), 200, 113)
-    E = ' <small class="est">est.</small>'
+    SHEET.update(n=3)
+    drawing = (f'<figure class="cadfig">{image("assets/renders/cartridge.png", "opened", "Cartridge slid out of the sleeve")}'
+               '</figure>')
     groups = (
-        ("Bench prototype", (("ESP32-S3 DevKitC", "1", "₹1,100"), ("ADS131M04 + adapter", "1", "₹605–809"),
-                             ("SCT-013-000 clamp", "2", "₹848–1,100"), ("ZMPT107-1 trafo", "1", "₹84"),
-                             ("HLK-5M05 + LP5907", "1", "₹271"), ("Fuse, MOV, diodes", "", "₹255"),
-                             ("Passives, perfboard", "", "₹404"), ("ABS IP65 enclosure", "1", "~₹300")), "₹3,870–4,320"),
-        ("Development and research", (("PCB printing, 5 boards" + E, "", "₹1,500–2,500"), ("Board revision 2" + E, "", "₹1,500–2,500"),
-                                      ("Own board: module, buck" + E, "", "₹600–900"), ("PZEM-004T reference", "1", "₹569"),
-                                      ("Trial perfboards", "3", "₹111")), "₹4,280–6,580"),
-        ("Miscellaneous", (("GST, shipping, wire, tools" + E, "", "₹1,500–2,500"),), "₹1,500–2,500"))
+        ("Bench prototype", (("ESP32-S3 DevKit", "1", "₹1,100"), ("ADS131M04 ADC", "1", "₹769"),
+                             ("SCT-013-000 clamp", "2", "₹900"), ("ZMPT107-1 trafo", "1", "₹84"),
+                             ("HLK-5M05 supply", "1", "₹250"), ("LP5907 regulator", "1", "₹80"),
+                             ("Fuse, holder, MOV", "1 set", "₹150"), ("Resistors, capacitors", "15 + 8", "₹350"),
+                             ("Protection diodes", "8", "₹150"), ("Enclosure", "1", "₹500")), "₹4,333"),
+        ("Custom boards", (("Custom PCB, two-layer", "2", "₹4,000"), ("Custom processing board", "1", "₹1,000")), "₹5,000"),
+        ("Miscellaneous", (("GST, shipping, wire, etc.", "", "₹1,500"),), "₹1,500"))
     bom = "".join(f'<tr class="grp"><td>{g}</td><td></td><td class="n">{sub}</td></tr>' + "".join(f'<tr><td>{a}</td><td class="n">{q}</td><td class="n">{p}</td></tr>' for a, q, p in rows)
-                  for g, rows, sub in groups) + '<tr class="sum"><td>Project total</td><td></td><td class="n">₹9,650–13,400</td></tr>' 
+                  for g, rows, sub in groups) + '<tr class="sum"><td>Project total</td><td></td><td class="n">₹10,833</td></tr>' 
     plan = "".join(f'<li class="{c}"><span></span><h3>{a}</h3><p>{b}</p></li>' for c, a, b in (
         ("done", "Design", "Research, schematic, draft board."),
         ("next", "Bring-up <em>now</em>", "Build the front end and calibrate it."),
         ("", "Firmware", "Sampling, signal processing, event detection."),
         ("", "Data", "Record Indian appliances on the bench."),
-        ("", "Pilots", "20–50 homes, three months or more."),
-        ("", "Product", "Reviewed board and the final enclosure.")))
+        ("", "Pilots", "20–50 sites, three months or more."),
+        ("", "Product", "Reviewed board and tested enclosure.")))
     new = "".join(f"<li>{x}</li>" for x in (
         "<b>Raw, simultaneous samples</b>, not a metering chip’s totals.",
         "<b>Events found in the box</b>; little data leaves.",
@@ -208,17 +220,17 @@ def poster_build():
     safe = "".join(f"<li>{x}</li>" for x in ("1 A ceramic fuse and surge varistor at the input", "Voltage and current sensed through transformers",
                                              "Isolated 5 V supply module", "Milled slots between mains and low-voltage sides",
                                              "Never power from USB and the 5 V module together", "Closed enclosure; mains wiring by a qualified person"))
-    calls = '<ul class="calls"><li style="top:8%"><b>Lid</b>reading window</li><li style="top:43%"><b>Our board</b>154 × 86 mm</li><li style="top:76%"><b>Base</b>glands, wall ears</li></ul>'
-    hero = tile("hero", "", f'<figure class="herofig">{image("assets/renders/hero.png", alt="PowerLenz enclosure with clamp")}</figure><div class="herocap">{kicker("Product concept")}<h2>{PL}, on your wall</h2><p class="small">3D concept render</p></div>', cls="stage")
-    exp = tile("exp", "", f'{kicker("Inside")}<h2>Three layers</h2><figure class="explode">{image("assets/renders/exploded.png", alt="Exploded view")}{calls}</figure>', cls="stage")
+    calls = ''
+    hero = tile("hero", "", f'<figure class="herofig">{image("assets/renders/hero.png", alt="PowerLenz with clamp, antenna and power cord")}</figure><div class="herocap">{kicker("Product concept", "hero")}<h2>{PL}</h2></div>', cls="stage")
+    exp = tile("exp", "", f'{kicker("Inside", "exp")}<h2>Three layers</h2><figure class="explode">{image("assets/renders/exploded.png", alt="Exploded view")}{calls}</figure>', cls="stage")
     return f"""<div class="sheet p3">
-{strip("So what are you <em>actually</em> building?", "A wall-mounted box with a circuit board of our own design, a clip-on clamp, and a phone app.", "What we are building")}
+{strip("So what are you <em>actually</em> building?", "A slim enclosure with a circuit board of our own design, a clip-on clamp, and a phone app.", "What we are building")}
 <main class="bento">
 {hero}{exp}
-{tile("blue", "Blueprint", drawing, "Enclosure dimensions", "grid")}
-{tile("board", "The board inside", f'<div class="boardrow"><figure class="boardfig">{image("assets/renders/board.png", alt="Circuit board render")}<figcaption>KiCad render, 154 × 86 mm. Milled slots split mains from low voltage.</figcaption></figure><div class="boardside"><dl class="specs">' + "".join(f'<div><dt>{a}</dt><dd>{b}</dd></div>' for a, b in (
+{tile("blue", "Slide-out cartridge", drawing, "Enclosure design")}
+{tile("board", "The board inside", f'<div class="boardrow"><figure class="boardfig">{image("assets/renders/board.png", alt="Circuit board render")}</figure><div class="boardside"><dl class="specs">' + "".join(f'<div><dt>{a}</dt><dd>{b}</dd></div>' for a, b in (
     ("Supply", "230 V, 50 Hz, 1-phase"), ("Sampling", "8 kS/s, V and I together"), ("Current", "to about 131 A"), ("Readings", "50 a second"), ("Link", "Wi-Fi, MQTT, TLS"))) + '</dl><p class="warn"><b>Draft layout:</b> mains spacing not yet reviewed. Not for manufacture.</p></div></div>', "PCB design and targets")}
-{tile("bom", "What does it cost?", f'<table class="bom"><tr><th>Part</th><th>Qty</th><th>Price</th></tr>{bom}</table><p class="small">Prices seen on 23 Nov 2026. <i>est.</i> = budget estimate, not a quote.</p>', "Bill of materials")}
+{tile("bom", "What does it cost?", f'<table class="bom"><tr><th>Part</th><th>Qty</th><th>Price</th></tr>{bom}</table>', "Bill of materials")}
 {tile("safe", "Is it safe? Part of the box is at live 230 V.", f'<ul class="dots">{safe}</ul><p class="open"><b>Still open:</b> expert creepage review, certification. Not a billing meter.</p>', "Safety")}
 {tile("new", "What is new?", f'<ul class="dots">{new}</ul>', "Novelty", "feat")}
 {tile("phone", "Everything on your phone", phone(), "The app", "phonetile")}
@@ -240,7 +252,7 @@ def G(rows, sizes):
 
 GRIDS = {
     "p1": G([[("sig", 6), ("s1", 3), ("s2", 3)], [("sig", 6), ("s3", 3), ("s4", 3)], [("grow", 5), ("aware", 4), ("fb", 3)],
-             [("obj", 4), ("gap", 5), ("users", 3)], [("study", 4), ("lit", 5), ("team", 3)]], f"1fr 1fr 86mm 121mm {TEAM_H}"),
+             [("obj", 4), ("gap", 5), ("users", 3)], [("lit", 5), ("study", 4), ("team", 3)]], f"1fr 1fr 86mm 121mm {TEAM_H}"),
     "p2": G([[("prin", 3), ("dsp", 4), ("parts", 5)], [("ml", 8), ("where", 4)], [("packet", 5), ("test", 4), ("team", 3)]],
             f"120mm 1fr {TEAM_H}"),
     "p3": G([[("exp", 3), ("blue", 4), ("board", 5)], [("bom", 4), ("new", 4), ("phone", 4)], [("bom", 4), ("safe", 4), ("phone", 4)],
@@ -310,9 +322,9 @@ svg.fig{{display:block;width:100%;height:auto}}img{{display:block;max-width:100%
 /* team title block, same small size on every sheet */
 .team{{background:{FE};color:{FF};padding:3.4mm 4.5mm;border-color:{FE};font-size:11.5pt}}.team .blank{{opacity:.5;height:3.8mm}}
 .tb-head{{display:flex;justify-content:space-between;align-items:center;padding-bottom:1.4mm;border-bottom:.35mm solid {FF}40}}
-.tb-head>span:first-child,.tb-row>span{{font:700 11.5pt 'IBM Plex Sans';text-transform:uppercase;letter-spacing:.08em;color:{FA}}}
+.tb-head>span:first-child,.tb-row>span:first-child{{font:700 11.5pt 'IBM Plex Sans';text-transform:uppercase;letter-spacing:.08em;color:{FA}}}
 .tb-head strong{{font:700 20pt/1 'Roboto'}}.tb-head .box{{width:20mm;height:7mm;border:.35mm dashed currentColor;border-radius:1.4mm}}
-.team ol{{display:flex;flex-direction:column;justify-content:space-around;flex:1;margin:.6mm 0}}.team li{{display:grid;grid-template-columns:4mm 1.7fr 1fr;gap:2.4mm;align-items:end}}.team li>b{{font:700 11.5pt 'Roboto';color:{FA}}}
+.team ol{{display:flex;flex-direction:column;justify-content:space-around;flex:1;margin:.6mm 0}}.team li{{display:grid;grid-template-columns:4mm 1fr auto;gap:2.4mm;align-items:baseline;white-space:nowrap}}.team .rl:not(.blank){{font-family:'Roboto'}}.team li>b{{font:700 11.5pt 'Roboto';color:{FA}}}
 .tb-row{{display:flex;gap:3mm;align-items:flex-end;padding:1.2mm 0 1mm;border-top:.35mm solid {FF}40}}.tb-row .blank{{flex:1}}
 .tb-foot{{display:flex;justify-content:space-between;align-items:baseline;font-size:11.5pt;padding-top:1mm;border-top:.35mm solid {FF}40}}.tb-foot b{{font:700 13pt 'Roboto';color:{FA}}}
 /* fill tiles: lists and tables share out the height */
@@ -322,6 +334,7 @@ svg.fig{{display:block;width:100%;height:auto}}img{{display:block;max-width:100%
 .pk{{counter-reset:pk}}.t-packet .pk{{display:grid;grid-template-columns:1fr 1fr;gap:0 6mm;align-content:space-evenly}}.pk li{{counter-increment:pk;display:flex;gap:2.4mm;align-items:baseline;font-size:14pt;line-height:1.25}}.pk li::before{{content:counter(pk,decimal-leading-zero);font:700 12pt 'Roboto';color:{M};width:7mm;flex:none}}.t-packet .small{{margin-top:2mm}}
 .eval{{display:flex;flex-wrap:wrap;gap:2mm;align-items:center;margin-top:3mm}}.eval b{{font:700 11.5pt 'IBM Plex Sans';text-transform:uppercase;letter-spacing:.06em;color:{M};margin-right:1mm}}.eval span{{font-size:13pt;border:.35mm solid {L};border-radius:5mm;padding:.8mm 3.4mm;background:{TI}}}
 .x-specs th,.x-specs td{{text-align:left;border-top:.3mm solid {FF}30;padding:1.4mm 0;font-size:13.5pt;line-height:1.25;vertical-align:middle}}.specs tr:first-child th,.specs tr:first-child td{{border:0}}.specs th{{font:600 11.5pt 'IBM Plex Sans';text-transform:uppercase;letter-spacing:.04em;color:{FA};width:28mm}}.specs td{{font-family:'Roboto';font-weight:500}}
+.uses{{flex:1;display:grid;grid-template-columns:1fr 1fr;gap:1.4mm 5mm;align-content:space-evenly}}.uses li{{display:flex;flex-direction:column;border-left:1mm solid {I};padding-left:3mm}}.uses b{{font:700 15pt 'Bricolage Grotesque'}}.uses span{{font-size:12.5pt;line-height:1.2}}.aimnote{{font-size:11.5pt;margin-top:0}}
 /* poster 2 */
 .t-arch{{padding:5mm 6mm 4mm}}.archhead{{display:flex;justify-content:space-between;align-items:flex-end;margin-bottom:2mm}}.archhead h2{{margin:0}}
 .clockchain{{display:flex;align-items:center;gap:1.6mm;flex-wrap:wrap;justify-content:flex-end;max-width:205mm}}.clockchain .lbl{{width:100%;text-align:right;font:700 11.5pt 'IBM Plex Sans';text-transform:uppercase;letter-spacing:.06em;color:{M};background:none;padding:0;margin-bottom:.6mm}}
@@ -347,6 +360,9 @@ svg.fig{{display:block;width:100%;height:auto}}img{{display:block;max-width:100%
 .data li{{position:relative;padding-left:9mm}}.data li::before{{content:"";position:absolute;left:0;top:.6mm;width:5.2mm;height:5.2mm;border-radius:50%;background:{C};border:.8mm solid {M}}}
 .data li.have::before{{background:{I};border-color:{I}}}.data li.next::before{{background:{A};border-color:{A}}}
 .data .st{{font:700 11.5pt 'IBM Plex Sans';text-transform:uppercase;letter-spacing:.08em;color:{M}}}.data h4{{font-size:15pt;display:inline;margin-left:2mm}}.data p{{font-size:13pt;line-height:1.3;color:{M};margin-top:.3mm}}
+.cadfig{{flex:1;min-height:0;display:flex;flex-direction:column;gap:1.5mm}}.cadfig img.opened{{flex:1;min-height:0;width:100%;object-fit:contain;background:#F1EEE7;border-radius:2.4mm}}.cadfig figcaption{{font-size:12pt;opacity:.75;text-align:center}}
+.t-bom table.bom{{flex:1;margin-bottom:1mm}}
+.mast-top .wm,.fx-top .wm,.ah .wm{{display:flex;align-items:center;gap:.28em}}.wm img.sa{{display:block;height:.95em;width:auto}}
 /* phone */
 .phonetile{{padding-bottom:5mm}}
 .phone{{zoom:.9;flex:1;min-height:0;align-self:center;width:100%;max-width:104mm;margin-top:.6mm;border:2.6mm solid #0C0E12;border-radius:12mm;background:#0C0E12;box-shadow:0 2mm 6mm #0000001f;overflow:hidden}}
@@ -371,6 +387,7 @@ svg.fig{{display:block;width:100%;height:auto}}img{{display:block;max-width:100%
 .t-hero{{position:relative;padding:0}}.herofig{{position:absolute;inset:4mm 4mm 4mm 30mm}}.herofig img{{width:100%;height:100%;object-fit:contain}}
 .herocap{{position:absolute;left:7mm;top:6mm;width:100mm}}.herocap h2{{font-size:30pt}}
 .explode{{position:relative;flex:1}}.explode img{{position:absolute;inset:0 36mm 0 0;width:calc(100% - 36mm);height:100%;object-fit:contain}}
+.t-exp .explode img{{inset:0 0 6mm 0;width:100%;height:calc(100% - 6mm)}}.explcap{{position:absolute;left:0;right:0;bottom:0;text-align:center;font-size:12.5pt;color:{M}}}
 .calls li{{position:absolute;right:0;width:34mm;font-size:13pt;line-height:1.25;color:{M};border-top:.5mm solid {A};padding-top:1.2mm}}.calls b{{display:block;font:700 15pt 'Bricolage Grotesque';color:{H}}}
 .grid{{background:linear-gradient({I}10 .25mm,transparent .25mm) 0 0/100% 6mm,linear-gradient(90deg,{I}10 .25mm,transparent .25mm) 0 0/6mm 100%,{C}}}
 .boardrow{{flex:1;min-height:0;display:grid;grid-template-columns:1fr 66mm;gap:5mm;align-items:stretch}}.boardfig{{min-height:0;display:flex;flex-direction:column}}.boardfig img{{flex:1;min-height:0;width:100%;object-fit:contain}}.boardfig figcaption{{font-size:12.5pt;color:{M};line-height:1.32}}.boardside{{display:flex;flex-direction:column;gap:2.4mm}}.boardside .warn{{font-size:12.5pt;padding:1.8mm 3mm}}.boardside .specs{{background:{FE};color:{FF};border-radius:3mm;padding:2.8mm 4mm;grid-template-columns:1fr;gap:1mm}}.boardside .specs dd{{font-size:13pt;margin-top:0}}.boardside .warn{{margin:0}}
@@ -425,9 +442,9 @@ SHEET_TEXT = {
     "2-how-it-works": ("2", "How it works", "How can one sensor know <em>so many</em> appliances?",
                        f"Every appliance disturbs the supply in its own way. {PL} is designed to read those disturbances."),
     "3-what-we-build": ("3", "What we are building", "So what are you <em>actually</em> building?",
-                        "A wall-mounted box with a circuit board of our own design, a clip-on clamp, and a phone app."),
+                        "A slim enclosure with a circuit board of our own design, a clip-on clamp, and a phone app."),
 }
-MISSION = "Electricity now runs how we cook, cool, work and travel. Better energy decisions need clear data, for households first, then utilities, institutions and policymakers."
+MISSION = "Electricity now runs how we cook, cool, work and travel. Better energy decisions need clear data, for homes, businesses, utilities and policymakers."
 
 
 def _drop(html, *areas):
@@ -449,19 +466,19 @@ def relayout(html, name):
     num, label, title, lead = SHEET_TEXT[name]
     head = re.search(r'<header class="mast.*?</header>', html, re.S).group(0)
     if num == "1":
-        new = f"""<header class="fx-stage fx-1"><div class="fx-top"><span class="wm fx-wm">{WM}</span><p class="chapter"><b>1</b>/3 · {label}</p></div>
+        new = f"""<header class="fx-stage fx-1"><div class="fx-top"><span class="wm fx-wm">{logo("on-navy")}</span><p class="chapter"><b>1</b>/3 · {label}</p></div>
 <div class="fx-copy"><h1>{title}</h1><p>{lead}</p><p class="fx-mission">{MISSION}</p><p class="fx-story">From every socket to every decision.</p></div>
-<figure class="fx-clamp">{image("assets/renders/clamp.png", alt="Split-core current clamp around a live wire")}<figcaption>SCT-013-000 clip-on clamp · 3D render</figcaption></figure>
+<figure class="fx-clamp">{image("assets/renders/clamp.png", alt="Split-core current clamp around a live wire")}</figure>
 <div class="fx-wave"><span>What the clamp sees: one combined signal for the whole building</span>{_combined_wave()}</div></header>"""
         return _drop(html.replace(head, new), "clamp")
     if num == "2":
-        new = f"""<header class="fx-stage fx-2"><div class="fx-top"><span class="wm fx-wm">{WM}</span><p class="chapter"><b>2</b>/3 · {label}</p></div>
+        new = f"""<header class="fx-stage fx-2"><div class="fx-top"><span class="wm fx-wm">{logo("on-navy")}</span><p class="chapter"><b>2</b>/3 · {label}</p></div>
 <h1>{title}</h1><p class="fx-answer">{lead}</p>
-<div class="fx-plate"><div class="archhead"><div><p class="kicker"><b>2.0</b>Architecture</p><h2>From live wire to your phone</h2></div><div class="clockchain"><span class="lbl">How 8,000 samples a second arise</span><span>8.192 MHz clock</span><i>÷ 2</i><span>4.096 MHz modulator</span><i>÷ 512</i><span>8 kS/s per channel</span></div></div>{F.chain(378, 138)}</div></header>"""
+<div class="fx-plate"><div class="archhead"><div>{kicker("Architecture", "arch")}<h2>From live wire to your phone</h2></div><div class="clockchain"><span class="lbl">How 8,000 samples a second arise</span><span>8.192 MHz clock</span><i>÷ 2</i><span>4.096 MHz modulator</span><i>÷ 512</i><span>8 kS/s per channel</span></div></div>{F.chain(378, 138)}</div></header>"""
         return _drop(html.replace(head, new), "arch")
-    new = f"""<header class="fx-stage fx-3"><div class="fx-top"><span class="wm fx-wm">{WM}</span><p class="chapter"><b>3</b>/3 · {label}</p></div>
-<div class="fx-copy"><h1>{title}</h1><p>{lead}</p><ul class="fx-facts"><li><b>154 × 86 mm</b>our board</li><li><b>174 × 120 × 46 mm</b>enclosure</li><li><b>1 clamp</b>clips on, no rewiring of the circuit</li></ul></div>
-<figure class="fx-hero">{image("assets/renders/hero.png", alt="PowerLenz enclosure with clamp")}<figcaption>3D concept render</figcaption></figure></header>"""
+    new = f"""<header class="fx-stage fx-3"><div class="fx-top"><span class="wm fx-wm">{logo("on-navy")}</span><p class="chapter"><b>3</b>/3 · {label}</p></div>
+<div class="fx-copy"><h1>{title}</h1><p>{lead}</p><ul class="fx-facts"><li><b>154 × 86 mm</b>our board</li><li><b>221 × 122 × 38 mm</b>enclosure</li><li><b>1 clamp</b>clips on, no rewiring of the circuit</li></ul></div>
+<figure class="fx-hero">{image("assets/renders/hero.png", alt="PowerLenz with clamp, antenna and power cord")}</figure></header>"""
     return _drop(html.replace(head, new), "hero")
 
 

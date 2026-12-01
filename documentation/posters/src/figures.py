@@ -272,7 +272,7 @@ def chain(w=378.0, h=138.0):
 # ---------------------------------------------------------------- engineering drawing (poster 3)
 def drawing(data, w=200.0, h=110.0):
     views, d = data["views"], data["dims"]
-    s = 0.62
+    s = 0.60
     body = ""
 
     def place(name, cx, cy):
@@ -287,17 +287,15 @@ def drawing(data, w=200.0, h=110.0):
         out += t(mx, my, label, 13, INK, 700, "num", "middle", f'transform="rotate(-90 {mx} {my})"' if rot else "")
         return out
 
-    fx, fy = 82.0, 55.0
-    body += place("front", fx, fy)
+    fx, fy = 86.0, 55.0
+    body += place("top", fx, fy)
     W, H, D = d["W"] * s, d["H"] * s, d["D"] * s
     body += dim(fx - W / 2, fy - H / 2 - 8, fx + W / 2, fy - H / 2 - 8, f'{d["W"]:.0f}')
-    body += dim(fx - W / 2 - 13, fy - H / 2, fx - W / 2 - 13, fy + H / 2, f'{d["H"]:.0f}', (-2, 0), True)
-    lx, ly = fx + d["lens_x"] * s, fy - d["lens_y"] * s
-    body += line([(lx + 9, ly + 12), (lx + 22, ly + 26), (lx + 38, ly + 26)], INK, 0.3) + t(lx + 24, ly + 24.5, f'Ø{d["lens"]:.0f} window', 12.5, INK, 600)
-    sx = fx + W / 2 + 40
-    body += place("side", sx, fy)
+    body += dim(fx - W / 2 - 11, fy - H / 2, fx - W / 2 - 11, fy + H / 2, f'{d["H"]:.0f}', (-2, 0), True)
+    sx = fx + W / 2 + 28
+    body += place("end", sx, fy)
     body += dim(sx - D / 2, fy - H / 2 - 8, sx + D / 2, fy - H / 2 - 8, f'{d["D"]:.0f}')
-    body += t(fx, fy + H / 2 + 13, "FRONT", 12, MUTE, 700, anchor="middle") + t(sx, fy + H / 2 + 13, "SIDE", 12, MUTE, 700, anchor="middle")
+    body += t(fx, fy + H / 2 + 13, "TOP", 12, MUTE, 700, anchor="middle") + t(sx, fy + H / 2 + 13, "SENSOR END", 12, MUTE, 700, anchor="middle")
     body += t(0, h - 2.2, "dimensions in mm", 12, MUTE, 500)
     return svg(w, h, body)
 
